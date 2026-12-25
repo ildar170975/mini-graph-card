@@ -1933,7 +1933,7 @@ export default class MiniGraphCard extends LitElement {
         const unitPart = parts.find(part => part.type === 'unit');
         unit = unitPart && unitPart.value;
       } else {
-        // object attribute - considered as unitless
+        // object attribute - considered as natively unitless
         unit = '';
       }
     }
