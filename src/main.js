@@ -1890,6 +1890,7 @@ export default class MiniGraphCard extends LitElement {
             unit = getFirstDefinedItem(
               entityUnit,
               cardUnit,
+              // attributes might not be available
               (stateObj && stateObj.attributes && stateObj.attributes.unit_of_measurement)
                 || undefined,
               '',
