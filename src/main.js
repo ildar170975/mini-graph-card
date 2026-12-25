@@ -1903,7 +1903,7 @@ export default class MiniGraphCard extends LitElement {
           }
         }
       } else {
-        // unavailable or undefined state/attribute
+        // inState = unavailable or undefined state/attribute
         unit = '';
       }
       return unit;
