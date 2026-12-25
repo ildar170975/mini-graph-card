@@ -6,7 +6,7 @@
  */
 
 // @vitest-environment jsdom
-import { expect, describe, it, beforeAll, beforeEach } from 'vitest';
+import { expect, describe, it, beforeEach } from 'vitest';
 import MiniGraphCard from '../../src/main';
 import { getIsStaticValue } from '../../src/others';
 import { hass, attachFormatFuncs } from '../common/hass';
@@ -44,20 +44,18 @@ const ADD_LOCAL_KEY = (
   index: number,
   key: string,
   value: string | any,
-) => {
-  const { entities } = config;
-  entities[index] = { ...entities[index], [key]: value };
-  return { ...config, entities };
-};
+) => ({
+  ...config,
+  entities: config.entities.map((entity: Record<string, any>, i: number) => (
+    i === index ? { ...entity, [key]: value } : entity
+  )),
+});
 
 describe('MiniGraphCard::computeUom()', () => {
   let card: MiniGraphCard;
 
-  beforeAll(() => {
-    card = new MiniGraphCard();
-  });
-
   beforeEach(() => {
+    card = new MiniGraphCard();
     card._preservedUom = [];
     card._hass = attachFormatFuncs(hass);
   });
@@ -86,7 +84,7 @@ describe('MiniGraphCard::computeUom()', () => {
         });
 
         it('Get per-entity config unit', () => {
-          ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
           const result = card.computeUom(index);
           const expected = UNIT_LOCAL;
           expect(result).toEqual(expected);
@@ -94,7 +92,7 @@ describe('MiniGraphCard::computeUom()', () => {
         });
 
         it('Get empty per-entity config unit', () => {
-          ADD_LOCAL_KEY(card.config, index, 'unit', '');
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', '');
           const result = card.computeUom(index);
           const expected = '';
           expect(result).toEqual(expected);
@@ -102,7 +100,7 @@ describe('MiniGraphCard::computeUom()', () => {
         });
 
         it('Get empty per-entity config unit (2)', () => {
-          ADD_LOCAL_KEY(card.config, index, 'unit', null);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', null);
           const result = card.computeUom(index);
           const expected = '';
           expect(result).toEqual(expected);
@@ -163,7 +161,7 @@ describe('MiniGraphCard::computeUom()', () => {
         });
 
         it('Prefer per-entity config unit', () => {
-          ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
           const result = card.computeUom(index);
           const expected = UNIT_LOCAL;
           expect(result).toEqual(expected);
@@ -171,7 +169,7 @@ describe('MiniGraphCard::computeUom()', () => {
         });
 
         it('Prefer empty per-entity config unit', () => {
-          ADD_LOCAL_KEY(card.config, index, 'unit', '');
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', '');
           const result = card.computeUom(index);
           const expected = '';
           expect(result).toEqual(expected);
@@ -179,7 +177,7 @@ describe('MiniGraphCard::computeUom()', () => {
         });
 
         it('Fallback to own unit', () => {
-          ADD_LOCAL_KEY(card.config, index, 'unit', null);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', null);
           const result = card.computeUom(index);
           const expected = 'x';
           expect(result).toEqual(expected);
@@ -240,7 +238,7 @@ describe('MiniGraphCard::computeUom()', () => {
         });
 
         it('Prefer per-entity config unit', () => {
-          ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
           const result = card.computeUom(index);
           const expected = UNIT_LOCAL;
           expect(result).toEqual(expected);
@@ -248,7 +246,7 @@ describe('MiniGraphCard::computeUom()', () => {
         });
 
         it('Prefer empty per-entity config unit', () => {
-          ADD_LOCAL_KEY(card.config, index, 'unit', '');
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', '');
           const result = card.computeUom(index);
           const expected = '';
           expect(result).toEqual(expected);
@@ -256,7 +254,7 @@ describe('MiniGraphCard::computeUom()', () => {
         });
 
         it('Fallback to own unit', () => {
-          ADD_LOCAL_KEY(card.config, index, 'unit', null);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', null);
           const result = card.computeUom(index);
           const expected = '';
           expect(result).toEqual(expected);
@@ -327,9 +325,9 @@ describe('MiniGraphCard::computeUom()', () => {
               });
             } else {
               const newStates = {
-                'sensor.numeric_1': {...stateObj1, state: 'unavailable' },
+                'sensor.numeric_1': { ...stateObj1, state: 'unavailable' },
                 'sensor.numeric_unitless': {...stateObj2, state: 'unavailable' },
-                'sensor.empty_uom': {...stateObj3, state: 'unavailable' },
+                'sensor.empty_uom': { ...stateObj3, state: 'unavailable' },
                 ...restStates,
               };
               card._hass = attachFormatFuncs({
@@ -393,7 +391,7 @@ describe('MiniGraphCard::computeUom()', () => {
                     });
 
                     it('Get per-entity config unit', () => {
-                      ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
                       const result = card.computeUom(index, inState);
                       const expected = inStateIndex !== 2
                         ? ''
@@ -410,7 +408,7 @@ describe('MiniGraphCard::computeUom()', () => {
                     });
 
                     it('Get empty per-entity config unit', () => {
-                      ADD_LOCAL_KEY(card.config, index, 'unit', '');
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', '');
                       const result = card.computeUom(index, inState);
                       const expected = inStateIndex !== 2
                         ? ''
@@ -427,7 +425,7 @@ describe('MiniGraphCard::computeUom()', () => {
                     });
 
                     it('Get empty per-entity config unit (2)', () => {
-                      ADD_LOCAL_KEY(card.config, index, 'unit', null);
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', null);
                       const result = card.computeUom(index, inState);
                       const expected = inStateIndex !== 2
                         ? ''
@@ -553,7 +551,7 @@ describe('MiniGraphCard::computeUom()', () => {
                     });
 
                     it('Prefer per-entity config unit', () => {
-                      ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
                       const result = card.computeUom(index, inState);
                       const expected = inStateIndex !== 2
                         ? ''
@@ -570,7 +568,7 @@ describe('MiniGraphCard::computeUom()', () => {
                     });
 
                     it('Prefer empty per-entity config unit', () => {
-                      ADD_LOCAL_KEY(card.config, index, 'unit', '');
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', '');
                       const result = card.computeUom(index, inState);
                       const expected = inStateIndex !== 2
                         ? ''
@@ -587,7 +585,7 @@ describe('MiniGraphCard::computeUom()', () => {
                     });
 
                     it('Fallback to own unit', () => {
-                      ADD_LOCAL_KEY(card.config, index, 'unit', null);
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', null);
                       const result = card.computeUom(index, inState);
                       const expected = inStateIndex !== 2
                         ? ''
@@ -717,7 +715,7 @@ describe('MiniGraphCard::computeUom()', () => {
                     });
 
                     it('Prefer per-entity config unit', () => {
-                      ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
                       const result = card.computeUom(index, inState);
                       const expected = inStateIndex !== 2
                         ? ''
@@ -734,7 +732,7 @@ describe('MiniGraphCard::computeUom()', () => {
                     });
 
                     it('Prefer empty per-entity config unit', () => {
-                      ADD_LOCAL_KEY(card.config, index, 'unit', '');
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', '');
                       const result = card.computeUom(index, inState);
                       const expected = inStateIndex !== 2
                         ? ''
@@ -751,7 +749,7 @@ describe('MiniGraphCard::computeUom()', () => {
                     });
 
                     it('Fallback to own unit', () => {
-                      ADD_LOCAL_KEY(card.config, index, 'unit', null);
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', null);
                       const result = card.computeUom(index, inState);
                       const expected = inStateIndex !== 2
                         ? ''
@@ -888,7 +886,7 @@ describe('MiniGraphCard::computeUom()', () => {
         });
 
         it('Get per-entity config unit', () => {
-          ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
           const result = card.computeUom(index);
           const expected = UNIT_LOCAL;
           expect(result).toEqual(expected);
@@ -896,7 +894,7 @@ describe('MiniGraphCard::computeUom()', () => {
         });
 
         it('Get empty per-entity config unit', () => {
-          ADD_LOCAL_KEY(card.config, index, 'unit', '');
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', '');
           const result = card.computeUom(index);
           const expected = '';
           expect(result).toEqual(expected);
@@ -904,7 +902,7 @@ describe('MiniGraphCard::computeUom()', () => {
         });
 
         it('Get empty per-entity config unit (2)', () => {
-          ADD_LOCAL_KEY(card.config, index, 'unit', null);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', null);
           const result = card.computeUom(index);
           const expected = '';
           expect(result).toEqual(expected);
@@ -965,7 +963,7 @@ describe('MiniGraphCard::computeUom()', () => {
         });
 
         it('Prefer per-entity config unit', () => {
-          ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
           const result = card.computeUom(index);
           const expected = UNIT_LOCAL;
           expect(result).toEqual(expected);
@@ -973,7 +971,7 @@ describe('MiniGraphCard::computeUom()', () => {
         });
 
         it('Prefer empty per-entity config unit', () => {
-          ADD_LOCAL_KEY(card.config, index, 'unit', '');
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', '');
           const result = card.computeUom(index);
           const expected = '';
           expect(result).toEqual(expected);
@@ -981,7 +979,7 @@ describe('MiniGraphCard::computeUom()', () => {
         });
 
         it('Fallback to own unit', () => {
-          ADD_LOCAL_KEY(card.config, index, 'unit', null);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', null);
           const result = card.computeUom(index);
           const expected = 'uom';
           expect(result).toEqual(expected);
@@ -1042,7 +1040,7 @@ describe('MiniGraphCard::computeUom()', () => {
         });
 
         it('Prefer per-entity config unit', () => {
-          ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
           const result = card.computeUom(index);
           const expected = UNIT_LOCAL;
           expect(result).toEqual(expected);
@@ -1050,7 +1048,7 @@ describe('MiniGraphCard::computeUom()', () => {
         });
 
         it('Prefer empty per-entity config unit', () => {
-          ADD_LOCAL_KEY(card.config, index, 'unit', '');
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', '');
           const result = card.computeUom(index);
           const expected = '';
           expect(result).toEqual(expected);
@@ -1058,7 +1056,7 @@ describe('MiniGraphCard::computeUom()', () => {
         });
 
         it('Fallback to own unit', () => {
-          ADD_LOCAL_KEY(card.config, index, 'unit', null);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', null);
           const result = card.computeUom(index);
           const expected = '';
           expect(result).toEqual(expected);
@@ -1119,7 +1117,7 @@ describe('MiniGraphCard::computeUom()', () => {
         });
 
         it('Prefer per-entity config unit', () => {
-          ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
           const result = card.computeUom(index);
           const expected = UNIT_LOCAL;
           expect(result).toEqual(expected);
@@ -1127,7 +1125,7 @@ describe('MiniGraphCard::computeUom()', () => {
         });
 
         it('Prefer empty per-entity config unit', () => {
-          ADD_LOCAL_KEY(card.config, index, 'unit', '');
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', '');
           const result = card.computeUom(index);
           const expected = '';
           expect(result).toEqual(expected);
@@ -1135,7 +1133,7 @@ describe('MiniGraphCard::computeUom()', () => {
         });
 
         it('Fallback to own unit', () => {
-          ADD_LOCAL_KEY(card.config, index, 'unit', null);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', null);
           const result = card.computeUom(index);
           const expected = '';
           expect(result).toEqual(expected);
@@ -1207,10 +1205,10 @@ describe('MiniGraphCard::computeUom()', () => {
               });
             } else {
               const newStates = {
-                'sensor.attribute': {...stateObj1, state: 'unavailable' },
-                'sensor.attribute_with_empty_uom': {...stateObj2, state: 'unavailable' },
-                'sensor.attribute_with_uom': {...stateObj3, state: 'unavailable' },
-                'sensor.attribute_object': {...stateObj4, state: 'unavailable' },
+                'sensor.attribute': { ...stateObj1, state: 'unavailable' },
+                'sensor.attribute_with_empty_uom': { ...stateObj2, state: 'unavailable' },
+                'sensor.attribute_with_uom': { ...stateObj3, state: 'unavailable' },
+                'sensor.attribute_object': { ...stateObj4, state: 'unavailable' },
                 ...restStates,
               };
               card._hass = attachFormatFuncs({
@@ -1274,7 +1272,7 @@ describe('MiniGraphCard::computeUom()', () => {
                     });
 
                     it('Get per-entity config unit', () => {
-                      ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
                       const result = card.computeUom(index, inState);
                       const expected = inStateIndex !== 2
                         ? ''
@@ -1291,7 +1289,7 @@ describe('MiniGraphCard::computeUom()', () => {
                     });
 
                     it('Get empty per-entity config unit', () => {
-                      ADD_LOCAL_KEY(card.config, index, 'unit', '');
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', '');
                       const result = card.computeUom(index, inState);
                       const expected = inStateIndex !== 2
                         ? ''
@@ -1308,7 +1306,7 @@ describe('MiniGraphCard::computeUom()', () => {
                     });
 
                     it('Get empty per-entity config unit (2)', () => {
-                      ADD_LOCAL_KEY(card.config, index, 'unit', null);
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', null);
                       const result = card.computeUom(index, inState);
                       const expected = inStateIndex !== 2
                         ? ''
@@ -1432,7 +1430,7 @@ describe('MiniGraphCard::computeUom()', () => {
                     });
 
                     it('Prefer per-entity config unit', () => {
-                      ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
                       const result = card.computeUom(index, inState);
                       const expected = inStateIndex !== 2
                         ? ''
@@ -1449,7 +1447,7 @@ describe('MiniGraphCard::computeUom()', () => {
                     });
 
                     it('Prefer empty per-entity config unit', () => {
-                      ADD_LOCAL_KEY(card.config, index, 'unit', '');
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', '');
                       const result = card.computeUom(index, inState);
                       const expected = inStateIndex !== 2
                         ? ''
@@ -1466,7 +1464,7 @@ describe('MiniGraphCard::computeUom()', () => {
                     });
 
                     it('Fallback to own unit', () => {
-                      ADD_LOCAL_KEY(card.config, index, 'unit', null);
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', null);
                       const result = card.computeUom(index, inState);
                       const expected = inStateIndex !== 2
                         ? ''
@@ -1590,7 +1588,7 @@ describe('MiniGraphCard::computeUom()', () => {
                     });
 
                     it('Prefer per-entity config unit', () => {
-                      ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
                       const result = card.computeUom(index, inState);
                       const expected = inStateIndex !== 2
                         ? ''
@@ -1607,7 +1605,7 @@ describe('MiniGraphCard::computeUom()', () => {
                     });
 
                     it('Prefer empty per-entity config unit', () => {
-                      ADD_LOCAL_KEY(card.config, index, 'unit', '');
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', '');
                       const result = card.computeUom(index, inState);
                       const expected = inStateIndex !== 2
                         ? ''
@@ -1624,7 +1622,7 @@ describe('MiniGraphCard::computeUom()', () => {
                     });
 
                     it('Fallback to own unit', () => {
-                      ADD_LOCAL_KEY(card.config, index, 'unit', null);
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', null);
                       const result = card.computeUom(index, inState);
                       const expected = inStateIndex !== 2
                         ? ''
@@ -1748,7 +1746,7 @@ describe('MiniGraphCard::computeUom()', () => {
                     });
 
                     it('Prefer per-entity config unit', () => {
-                      ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
                       const result = card.computeUom(index, inState);
                       const expected = inStateIndex !== 2
                         ? ''
@@ -1765,7 +1763,7 @@ describe('MiniGraphCard::computeUom()', () => {
                     });
 
                     it('Prefer empty per-entity config unit', () => {
-                      ADD_LOCAL_KEY(card.config, index, 'unit', '');
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', '');
                       const result = card.computeUom(index, inState);
                       const expected = inStateIndex !== 2
                         ? ''
@@ -1782,7 +1780,7 @@ describe('MiniGraphCard::computeUom()', () => {
                     });
 
                     it('Fallback to own unit', () => {
-                      ADD_LOCAL_KEY(card.config, index, 'unit', null);
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', null);
                       const result = card.computeUom(index, inState);
                       const expected = inStateIndex !== 2
                         ? ''
@@ -1914,19 +1912,19 @@ describe('MiniGraphCard::computeUom()', () => {
         });
 
         it('Get per-entity config unit', () => {
-          ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
           const result = card.computeUom(index, value);
           expect(result).toEqual(UNIT_LOCAL);
         });
 
         it('Get empty per-entity config unit', () => {
-          ADD_LOCAL_KEY(card.config, index, 'unit', '');
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', '');
           const result = card.computeUom(index, value);
           expect(result).toEqual('');
         });
 
         it('Get empty per-entity config unit (2)', () => {
-          ADD_LOCAL_KEY(card.config, index, 'unit', null);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', null);
           const result = card.computeUom(index, value);
           expect(result).toEqual('');
         });
